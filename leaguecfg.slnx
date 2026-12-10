@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LeagueCfg/LeagueCfg.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LeagueCfg.Tests/LeagueCfg.Tests.csproj" />
+  </Folder>
+</Solution>
