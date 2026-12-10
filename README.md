@@ -103,12 +103,10 @@ dotnet test                 # unit tests
 
 ### Releases
 
-Pushing a version tag builds the exe and publishes a GitHub release with `leaguecfg.exe` and its SHA-256 checksum
-(`.github/workflows/release.yml`). The tag sets the version that self-install compares:
+Publishing a GitHub release builds the exe and attaches `leaguecfg.exe` and its SHA-256 checksum to that release
+(`.github/workflows/release.yml`). The release's tag sets the version that self-install compares, so name it like
+`v1.0.0` (or `v1.1.0-beta.1`):
 
 ```
-git tag v1.0.0
-git push origin v1.0.0
+gh release create v1.0.0 --generate-notes     # or: GitHub → Releases → Draft a new release
 ```
-
-Tags with a suffix, such as `v1.1.0-beta.1`, become pre-releases.
