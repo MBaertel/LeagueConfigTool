@@ -105,8 +105,11 @@ dotnet test                 # unit tests
 
 Publishing a GitHub release builds the exe and attaches `leaguecfg.exe` and its SHA-256 checksum to that release
 (`.github/workflows/release.yml`). The release's tag sets the version that self-install compares, so name it like
-`v1.0.0` (or `v1.1.0-beta.1`):
+`1.0.0` or `1.1.0-beta.1` (a leading `v` is fine too):
 
 ```
-gh release create v1.0.0 --generate-notes     # or: GitHub → Releases → Draft a new release
+gh release create 1.0.0 --generate-notes      # or: GitHub → Releases → Draft a new release
 ```
+
+GitHub runs the workflow as it is in the tagged commit, so the tag must point at a commit that has the workflow
+(usually the latest `main`). For an existing release, run it by hand: Actions → Release → Run workflow, enter the tag.

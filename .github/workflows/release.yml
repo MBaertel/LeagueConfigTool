@@ -1,10 +1,22 @@
 # Builds leaguecfg.exe when a GitHub release is published and attaches it to that release.
-# Create the release in the GitHub UI (or with `gh release create v1.2.0`); its tag sets the version.
+# The release's tag sets the version: 1.2.0, 1.2.0-beta.1 (a leading "v" is allowed too).
+#
+# Note: for release events GitHub runs the workflow file as it is in the tagged commit.
+# For a release whose tag predates this file, use "Run workflow" (workflow_dispatch) with the tag instead.
 name: Release
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of an existing release to build and attach the exe to (e.g. 1.0.0)
+        required: true
+        type: string
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 permissions:
   contents: write   # upload files to the release
@@ -15,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ env.TAG }}
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -25,9 +37,9 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $tag = '${{ github.event.release.tag_name }}'
+          $tag = $env:TAG
           if ($tag -notmatch '^v?(?<num>\d+\.\d+\.\d+)(?<suffix>-[0-9A-Za-z.-]+)?$') {
-            throw "Release tag '$tag' is not a version like v1.2.3 or v1.2.3-beta.1"
+            throw "Release tag '$tag' is not a version like 1.2.3 or 1.2.3-beta.1"
           }
           "version=$($tag.TrimStart('v'))" >> $env:GITHUB_OUTPUT
           # Windows file versions are numeric only; self-install compares this one.
@@ -54,6 +66,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release upload '${{ github.event.release.tag_name }}'
+          gh release upload $env:TAG
           publish/leaguecfg.exe publish/leaguecfg.exe.sha256
           --clobber --repo '${{ github.repository }}'
