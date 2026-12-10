@@ -100,3 +100,15 @@ dotnet test                 # unit tests
 - **SFTP**: e.g. `docker run -p 2222:22 atmoz/sftp me:pass:::leaguecfg`; first connect asks to pin the key; a changed
   key is refused with exit 6.
 - **Real config**: with the client closed, `create` a profile, change a setting in game, `switch` back, and check it in game.
+
+### Releases
+
+Pushing a version tag builds the exe and publishes a GitHub release with `leaguecfg.exe` and its SHA-256 checksum
+(`.github/workflows/release.yml`). The tag sets the version that self-install compares:
+
+```
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Tags with a suffix, such as `v1.1.0-beta.1`, become pre-releases.

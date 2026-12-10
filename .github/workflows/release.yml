@@ -1,0 +1,59 @@
+# Builds leaguecfg.exe and publishes it as a GitHub release when a version tag is pushed.
+#   git tag v1.2.0 && git push origin v1.2.0
+# Tags with a suffix (v1.2.0-beta.1) become pre-releases.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # create the release and upload the exe
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Read version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^v(?<num>\d+\.\d+\.\d+)(?<suffix>-[0-9A-Za-z.-]+)?$') {
+            throw "Tag '$tag' is not a version like v1.2.3 or v1.2.3-beta.1"
+          }
+          "version=$($tag.Substring(1))" >> $env:GITHUB_OUTPUT
+          # Windows file versions are numeric only; self-install compares this one.
+          "fileversion=$($Matches.num).0" >> $env:GITHUB_OUTPUT
+          "prerelease=$([bool]$Matches.suffix)".ToLower() >> $env:GITHUB_OUTPUT
+
+      - name: Test
+        run: dotnet test leaguecfg.slnx -c Release
+
+      - name: Publish single-file exe
+        run: >
+          dotnet publish src/LeagueCfg/LeagueCfg.csproj -c Release -o publish
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:FileVersion=${{ steps.version.outputs.fileversion }}
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash publish/leaguecfg.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  leaguecfg.exe" | Out-File -Encoding ascii publish/leaguecfg.exe.sha256
+          Get-Item publish/leaguecfg.exe | Select-Object Name, Length, @{n='FileVersion';e={$_.VersionInfo.FileVersion}}
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $flags = @('--generate-notes', '--title', 'leaguecfg ${{ steps.version.outputs.version }}')
+          if ('${{ steps.version.outputs.prerelease }}' -eq 'true') { $flags += '--prerelease' }
+          gh release create '${{ github.ref_name }}' publish/leaguecfg.exe publish/leaguecfg.exe.sha256 @flags
